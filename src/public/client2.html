@@ -1,0 +1,111 @@
+ 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat - Bahaa</title>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+    <div class="chat-container">
+        <header class="chat-header">
+            <h1>Welcome, Bahaa</h1>
+            <div class="status-indicator">
+                <span class="status-dot"></span>
+                <span>Online</span>
+            </div>
+        </header>
+       
+        <div class="chat-messages" id="chat">
+            <!-- Messages will appear here -->
+        </div>
+       
+        <div class="chat-input-section">
+            <div class="input-group">
+                <input
+                    id="receiver"
+                    type="text"
+                    placeholder="Send to (username)"
+                    class="input-field recipient-input"
+                >
+                <input
+                    id="message"
+                    type="text"
+                    placeholder="Type your message..."
+                    class="input-field message-input"
+                >
+                <button onclick="sendMessage()" class="send-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M22 2L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const username = "Bahaa";
+       
+        // Join the chat
+        socket.emit("join", username);
+       
+        // Handle incoming messages
+        socket.on("receiveMessage", (data) => {
+            const chat = document.getElementById("chat");
+            const messageDiv = document.createElement("div");
+            messageDiv.className = data.sender === username ? "message sent" : "message received";
+           
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    <div class="message-text">${data.text}</div>
+                    <div class="message-info">
+                        <span class="sender">${data.sender}</span>
+                        <span class="timestamp">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                    </div>
+                </div>
+            `;
+           
+            chat.appendChild(messageDiv);
+            chat.scrollTop = chat.scrollHeight;
+        });
+       
+        // Send message function
+        function sendMessage() {
+            const receiver = document.getElementById("receiver").value.trim();
+            const text = document.getElementById("message").value.trim();
+           
+            if (!receiver || !text) {
+                alert("Please fill in both recipient and message fields.");
+                return;
+            }
+           
+            socket.emit("sendMessage", {
+                sender: username,
+                receiver,
+                text
+            });
+           
+            // Clear message input after sending
+            document.getElementById("message").value = "";
+        }
+       
+        // Send message on Enter key press
+        document.getElementById("message").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") {
+                sendMessage();
+            }
+        });
+       
+        document.getElementById("receiver").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") {
+                document.getElementById("message").focus();
+            }
+        });
+    </script>
+</body>
+</html>
